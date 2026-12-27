@@ -1,4 +1,4 @@
-import sqlite3, qrcode, io, base64, socket, os
+import sqlite3, qrcode, io, base64, socket, os, json
 from qrcode.constants import ERROR_CORRECT_M
 from datetime import datetime
 from flask import Flask, request, redirect, url_for, abort, render_template, Response, session
@@ -8,6 +8,10 @@ app.secret_key = "access_education_secret_key_2026"
 DB = "receipts.db"
 ADMIN_PASS = "admin123"
 CONTACT = "+977-9800000000"
+
+# ===== STRONG SECURITY: kun IP bata admin panel chalne =====
+# Timro computer ko IP thap (natna "127.0.0.1" local). Aru IP bata login garda blocked.
+ALLOWED_IPS = ["127.0.0.1", "192.168.1.21"]
 
 def get_local_ip():
     try:
@@ -35,6 +39,13 @@ def init_db():
         status TEXT,
         remark TEXT,
         FOREIGN KEY(student_id) REFERENCES receipts(id))""")
+    conn.execute("""CREATE TABLE IF NOT EXISTS holidays (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bs_date TEXT UNIQUE,
+        title TEXT)""")
+    conn.execute("""CREATE TABLE IF NOT EXISTS login_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        ip TEXT, device TEXT, login_time TEXT, status TEXT)""")
     conn.commit(); conn.close()
 
 init_db()
@@ -67,13 +78,31 @@ def login_required(f):
 def login():
     error = None
     if request.method == "POST":
-        if request.form.get("password") == ADMIN_PASS:
+        ip = request.remote_addr
+        device = request.headers.get("User-Agent", "Unknown")
+        allowed = (ip in ALLOWED_IPS) or ("127.0.0.1" == ip)
+        if not allowed:
+            conn = get_db()
+            conn.execute("INSERT INTO login_logs (ip, device, login_time, status) VALUES (?,?,?,?)",
+                (ip, device, datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "BLOCKED (IP not allowed)"))
+            conn.commit(); conn.close()
+            error = f"Access denied! Yo IP ({ip}) bata admin panel chalna paudaina."
+        elif request.form.get("password") == ADMIN_PASS:
             session["admin"] = True
-            session["device"] = request.headers.get("User-Agent", "Unknown")
-            session["ip"] = request.remote_addr
+            session["device"] = device
+            session["ip"] = ip
             session["login_time"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            conn = get_db()
+            conn.execute("INSERT INTO login_logs (ip, device, login_time, status) VALUES (?,?,?,?)",
+                (ip, device, session["login_time"], "SUCCESS"))
+            conn.commit(); conn.close()
             return redirect(url_for("index"))
-        error = "Galat password! Feri try gara."
+        else:
+            conn = get_db()
+            conn.execute("INSERT INTO login_logs (ip, device, login_time, status) VALUES (?,?,?,?)",
+                (ip, device, datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "FAILED (wrong password)"))
+            conn.commit(); conn.close()
+            error = "Galat password! Feri try gara."
     return f"""<!DOCTYPE html>
 <html>
 <head>
@@ -87,62 +116,47 @@ def login():
       font-family: 'Segoe UI', Arial, sans-serif;
       min-height: 100vh;
       display: flex; align-items: center; justify-content: center;
-      background: linear-gradient(-45deg, #0f172a, #1e3a8a, #7f1d3a, #0f172a);
+      background: linear-gradient(135deg, #0f172a, #1e3a8a, #7f1d3a);
       background-size: 400% 400%;
-      animation: gradientBG 15s ease infinite;
+      animation: bgMove 15s ease infinite;
       overflow: hidden;
+      position: relative;
     }}
-    @keyframes gradientBG {{
+    @keyframes bgMove {{
       0% {{ background-position: 0% 50%; }}
       50% {{ background-position: 100% 50%; }}
       100% {{ background-position: 0% 50%; }}
     }}
-    /* ===== SANTA CLAUS ANIMATION ===== */
-    .santa-scene {{
-      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-      pointer-events: none; z-index: 0; overflow: hidden;
+
+    /* ===== CUTE CARTOON CHARACTER (mouse drag garda move) ===== */
+    .cartoon {
+      position: fixed;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 180px; height: 180px;
+      cursor: grab;
+      z-index: 3;
+      transition: transform 0.05s linear;
+      filter: drop-shadow(0 10px 20px rgba(0,0,0,0.4));
     }}
-    .santa-sleigh {{
-      position: absolute; top: 20%; left: -300px;
-      font-size: 70px;
-      animation: santaMove 18s linear infinite;
-      filter: drop-shadow(0 8px 12px rgba(0,0,0,0.5));
-    }}
-    .santa-sleigh2 {{
-      position: absolute; top: 55%; left: -300px;
-      font-size: 50px;
-      animation: santaMove 25s linear infinite;
-      animation-delay: 3s;
-      opacity: 0.8;
-    }}
-    @keyframes santaMove {{
-      0% {{ left: -300px; transform: translateY(0) scaleX(1); }}
-      50% {{ transform: translateY(-20px) scaleX(1); }}
-      100% {{ left: 110%; transform: translateY(0) scaleX(1); }}
-    }}
-    .snow {{
-      position: fixed; top: -10px; color: #fff; font-size: 20px;
-      animation: snowFall 6s linear infinite; pointer-events: none; z-index: 1; opacity: 0.8;
-    }}
-    @keyframes snowFall {{
-      0% {{ transform: translateY(-10px) rotate(0deg); opacity: 1; }}
-      100% {{ transform: translateY(105vh) rotate(360deg); opacity: 0; }}
-    }}
+    .cartoon:active {{ cursor: grabbing; }}
+    .cartoon svg {{ width: 100%; height: 100%; }}
+
     .login-card {{
       background: rgba(255,255,255,0.95);
       padding: 40px 36px;
       border-radius: 20px;
-      box-shadow: 0 25px 60px rgba(0,0,0,0.4);
+      box-shadow: 0 25px 60px rgba(0,0,0,0.45);
       width: 100%; max-width: 380px;
       animation: slideUp 0.7s cubic-bezier(0.16, 1, 0.3, 1);
       backdrop-filter: blur(10px);
-      z-index: 2; position: relative;
+      z-index: 5; position: relative;
     }}
     @keyframes slideUp {{
       from {{ opacity: 0; transform: translateY(40px) scale(0.95); }}
       to {{ opacity: 1; transform: translateY(0) scale(1); }}
     }}
-    .logo-area {{ text-align: center; margin-bottom: 24px; }}
+    .logo-area {{ text-align: center; margin-bottom: 22px; }}
     .logo-area img {{ height: 60px; animation: float 3s ease-in-out infinite; }}
     @keyframes float {{
       0%, 100% {{ transform: translateY(0); }}
@@ -166,13 +180,12 @@ def login():
     }}
     button {{
       width: 100%; padding: 14px;
-      background: linear-gradient(135deg, #dc2626, #16a34a);
+      background: linear-gradient(135deg, #2563eb, #7f1d3a);
       color: #fff; border: 0; border-radius: 10px;
       font-size: 15px; font-weight: bold; cursor: pointer;
-      transition: all 0.3s; position: relative; overflow: hidden;
+      transition: all 0.3s;
     }}
-    button:hover {{ transform: translateY(-2px); box-shadow: 0 10px 25px rgba(220,38,38,0.4); }}
-    button:active {{ transform: translateY(0); }}
+    button:hover {{ transform: translateY(-2px); box-shadow: 0 10px 25px rgba(37,99,235,0.4); }}
     .err {{
       color: #dc2626; font-size: 13px; text-align: center;
       margin-bottom: 14px; padding: 8px; background: #fef2f2;
@@ -186,15 +199,26 @@ def login():
   </style>
 </head>
 <body>
-  <div class="santa-scene">
-    <div class="santa-sleigh">🎅🛷🦌🦌</div>
-    <div class="santa-sleigh2">🎅🛷🦌</div>
+
+  <!-- ===== CUTE CARTOON CHARACTER (draggable) ===== -->
+  <div class="cartoon" id="cartoon">
+    <svg viewBox="0 0 100 100">
+      <circle cx="50" cy="55" r="30" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+      <circle cx="38" cy="50" r="5" fill="#fff" stroke="#1e293b" stroke-width="2"/>
+      <circle cx="62" cy="50" r="5" fill="#fff" stroke="#1e293b" stroke-width="2"/>
+      <circle id="pupilL" cx="38" cy="50" r="2.5" fill="#1e293b"/>
+      <circle id="pupilR" cx="62" cy="50" r="2.5" fill="#1e293b"/>
+      <path d="M38 65 Q50 75 62 65" stroke="#1e293b" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M22 35 Q30 15 45 25" stroke="#f87171" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <circle cx="28" cy="28" r="6" fill="#f87171"/>
+      <path d="M20 88 L50 75 L80 88" stroke="#2563eb" stroke-width="10" fill="none" stroke-linecap="round"/>
+    </svg>
   </div>
-  <div id="snowContainer"></div>
+
   <div class="login-card">
     <div class="logo-area"><img src="/static/logo.png" alt="Logo"></div>
     <h2>Admin Login</h2>
-    <div class="sub">🎄 Merry Christmas 🎄 Access Education Network</div>
+    <div class="sub">Access Education Network — IELTS Payment</div>
     {'<div class="err">'+error+'</div>' if error else ''}
     <form method="POST">
       <div class="input-group">
@@ -205,22 +229,52 @@ def login():
     </form>
     <p style="text-align:center;font-size:11px;color:#94a3b8;margin-top:16px;">Contact: {CONTACT}</p>
   </div>
+
   <script>
     function togglePw() {{
       const pw = document.getElementById('pw');
       pw.type = pw.type === 'password' ? 'text' : 'password';
     }}
-    // Snow
-    setInterval(function() {{
-      const s = document.createElement('div');
-      s.className = 'snow';
-      s.innerHTML = '❄';
-      s.style.left = Math.random() * 100 + 'vw';
-      s.style.animationDuration = (Math.random() * 4 + 4) + 's';
-      s.style.fontSize = (Math.random() * 15 + 10) + 'px';
-      document.body.appendChild(s);
-      setTimeout(() => s.remove(), 9000);
-    }}, 500);
+
+    // ===== CUTE CARTOON: mouse drag garda move + eyes follow =====
+    const cartoon = document.getElementById('cartoon');
+    let dragging = false, offsetX = 0, offsetY = 0;
+
+    cartoon.addEventListener('mousedown', (e) => {{
+      dragging = true;
+      const rect = cartoon.getBoundingClientRect();
+      offsetX = e.clientX - (rect.left + rect.width/2);
+      offsetY = e.clientY - (rect.top + rect.height/2);
+    }});
+
+    document.addEventListener('mousemove', (e) => {{
+      if (dragging) {{
+        const x = e.clientX - offsetX;
+        const y = e.clientY - offsetY;
+        cartoon.style.left = x + 'px';
+        cartoon.style.top = y + 'px';
+        cartoon.style.transform = 'translate(-50%, -50%) scale(1.05)';
+      }}
+      // Eyes follow mouse (even without drag)
+      const pupils = document.querySelectorAll('#pupilL, #pupilR');
+      const rect = cartoon.getBoundingClientRect();
+      const cx = rect.left + rect.width/2;
+      const cy = rect.top + rect.height/2;
+      const angle = Math.atan2(e.clientY - cy, e.clientX - cx);
+      const dx = Math.cos(angle) * 3;
+      const dy = Math.sin(angle) * 3;
+      document.getElementById('pupilL').setAttribute('cx', 38 + dx);
+      document.getElementById('pupilL').setAttribute('cy', 50 + dy);
+      document.getElementById('pupilR').setAttribute('cx', 62 + dx);
+      document.getElementById('pupilR').setAttribute('cy', 50 + dy);
+    }});
+
+    document.addEventListener('mouseup', () => {{
+      if (dragging) {{
+        dragging = false;
+        cartoon.style.transform = 'translate(-50%, -50%) scale(1)';
+      }}
+    }});
   </script>
 </body>
 </html>"""
@@ -245,11 +299,15 @@ def index():
     total_today = conn.execute("SELECT COALESCE(SUM(total_amount),0) FROM receipts WHERE date=?", (today,)).fetchone()[0]
     count_all = conn.execute("SELECT COUNT(*) FROM receipts").fetchone()[0]
 
-    # Attendance stats
     total_att = conn.execute("SELECT COUNT(*) FROM attendance").fetchone()[0]
     present = conn.execute("SELECT COUNT(*) FROM attendance WHERE status='Present'").fetchone()[0]
     absent = conn.execute("SELECT COUNT(*) FROM attendance WHERE status='Absent'").fetchone()[0]
     late = conn.execute("SELECT COUNT(*) FROM attendance WHERE status='Late'").fetchone()[0]
+
+    holidays = conn.execute("SELECT * FROM holidays ORDER BY bs_date").fetchall()
+    holidays_json = json.dumps([h["bs_date"] for h in holidays])
+
+    logs = conn.execute("SELECT * FROM login_logs ORDER BY id DESC LIMIT 30").fetchall()
 
     view_id = request.args.get("view")
     active = conn.execute("SELECT * FROM receipts WHERE id=?", (view_id,)).fetchone() if view_id else (receipts[0] if receipts else None)
@@ -260,13 +318,50 @@ def index():
         student_url = f"{scheme}://{host}/student/{active['id']}"
         qr_student = make_qr(student_url)
     conn.close()
+
     device = session.get("device", "Unknown")
     ip = session.get("ip", "Unknown")
     login_time = session.get("login_time", "Unknown")
     return render_template("dashboard.html", receipts=receipts, active=active, qr_student=qr_student,
                            today=today, q=q, total_all=total_all, total_today=total_today, count_all=count_all,
                            total_att=total_att, present=present, absent=absent, late=late,
-                           device=device, ip=ip, login_time=login_time, contact=CONTACT)
+                           device=device, ip=ip, login_time=login_time, contact=CONTACT,
+                           holidays=holidays, holidays_json=holidays_json, logs=logs)
+
+@app.route("/holidays", methods=["POST"])
+@login_required
+def add_holiday():
+    bs_date = request.form.get("bs_date", "").strip()
+    title = request.form.get("title", "Bida").strip()
+    if bs_date:
+        conn = get_db()
+        conn.execute("INSERT OR REPLACE INTO holidays (bs_date, title) VALUES (?, ?)", (bs_date, title))
+        conn.commit(); conn.close()
+    return redirect(url_for("index"))
+
+@app.route("/holidays/delete/<int:hid>")
+@login_required
+def delete_holiday(hid):
+    conn = get_db()
+    conn.execute("DELETE FROM holidays WHERE id=?", (hid,))
+    conn.commit(); conn.close()
+    return redirect(url_for("index"))
+
+@app.route("/logs/delete/<int:lid>")
+@login_required
+def delete_log(lid):
+    conn = get_db()
+    conn.execute("DELETE FROM login_logs WHERE id=?", (lid,))
+    conn.commit(); conn.close()
+    return redirect(url_for("index"))
+
+@app.route("/logs/clear")
+@login_required
+def clear_logs():
+    conn = get_db()
+    conn.execute("DELETE FROM login_logs")
+    conn.commit(); conn.close()
+    return redirect(url_for("index"))
 
 @app.route("/save", methods=["POST"])
 @login_required
@@ -355,7 +450,7 @@ def student_view(sid):
   </div>
   <div class="card">
     <h2>Attendance Sheet</h2>
-    <table><tr><th>Date</th><th>Status</th><th>Remark</th></tr>{att_rows}</table>
+    <table><tr><th>Date (BS)</th><th>Status</th><th>Remark</th></tr>{att_rows}</table>
   </div>
   <p style="text-align:center;font-size:12px;color:#64748b">Contact: {CONTACT}</p>
 </div></body></html>"""
@@ -377,6 +472,8 @@ def attendance_all():
     students = conn.execute("SELECT * FROM receipts ORDER BY student_name").fetchall()
     records = conn.execute("""SELECT a.*, r.student_name FROM attendance a
         JOIN receipts r ON a.student_id = r.id ORDER BY a.date DESC, r.student_name""").fetchall()
+    holidays = conn.execute("SELECT * FROM holidays ORDER BY bs_date").fetchall()
+    holidays_json = json.dumps([h["bs_date"] for h in holidays])
     conn.close()
     student_opts = "".join([f"<option value='{s['id']}'>{s['student_name']} ({s['receipt_no']})</option>" for s in students])
     rows = ""
@@ -394,17 +491,25 @@ def attendance_all():
   .navbar{{background:#1e293b;color:#fff;padding:12px 24px;display:flex;justify-content:space-between}}
   .navbar a{{color:#cbd5e1;text-decoration:none;font-weight:bold;margin-left:16px}}
   .container{{max-width:1000px;margin:24px auto;padding:0 16px}}
-  .card{{background:#fff;padding:24px;border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.08);margin-bottom:18px;animation:fadeInUp .5s ease}}
-  @keyframes fadeInUp{{from{{opacity:0;transform:translateY(20px)}}to{{opacity:1;transform:translateY(0)}}}}
+  .card{{background:#fff;padding:24px;border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.08);margin-bottom:18px}}
   h2{{margin-top:0}}
   table{{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px}}
   th,td{{border:1px solid #e2e8f0;padding:10px;text-align:left}}
   th{{background:#1e293b;color:#fff}}
-  tbody tr:hover{{background:#f1f5f9}}
   form{{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;padding:16px;background:#f8fafc;border-radius:10px}}
   input,select{{padding:8px;border:1px solid #cbd5e1;border-radius:6px}}
-  button{{padding:10px 18px;background:#2563eb;color:#fff;border:0;border-radius:6px;cursor:pointer;font-weight:bold;transition:all .3s}}
-  button:hover{{transform:translateY(-2px);box-shadow:0 6px 16px rgba(37,99,235,.35)}}
+  button{{padding:10px 18px;background:#2563eb;color:#fff;border:0;border-radius:6px;cursor:pointer;font-weight:bold}}
+  .np-popup{{display:none;position:absolute;z-index:1000;background:#fff;border:2px solid #1e88e5;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.25);width:290px;padding:10px;margin-top:4px}}
+  .np-popup.show{{display:block}}
+  .np-header{{display:flex;justify-content:space-between;align-items:center;background:#1e88e5;color:#fff;padding:6px 10px;border-radius:6px;margin-bottom:6px;font-weight:bold;font-size:13px}}
+  .np-header button{{background:rgba(255,255,255,.25);color:#fff;border:0;width:24px;height:24px;border-radius:50%;cursor:pointer;font-size:14px}}
+  .np-grid{{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}}
+  .np-day-name{{text-align:center;font-size:10px;font-weight:bold;color:#1e88e5;padding:4px 0;background:#e3f2fd;border-radius:4px}}
+  .np-cell{{text-align:center;padding:4px 2px;border-radius:4px;cursor:pointer;font-size:12px;font-weight:bold;min-height:36px;display:flex;flex-direction:column;align-items:center;justify-content:center}}
+  .np-cell.today{{background:#1e88e5;color:#fff}}
+  .np-cell.holiday{{background:#fee2e2;color:#dc2626}}
+  .np-cell .tithi{{font-size:8px;font-weight:normal;color:#dc2626}}
+  .np-cell .bida{{font-size:7px;color:#dc2626;font-weight:bold}}
 </style></head><body>
 <div class="navbar">
   <b>Access Education Network — Attendance Sheet</b>
@@ -412,10 +517,13 @@ def attendance_all():
 </div>
 <div class="container">
   <div class="card">
-    <h2>Add Attendance</h2>
+    <h2>Add Attendance (Nepali BS date)</h2>
     <form method="POST">
       <select name="student_id" required>{student_opts}</select>
-      <input type="date" name="date" required>
+      <div style="position:relative;">
+        <input type="text" name="date" id="attDate" placeholder="YYYY-MM-DD (BS)" readonly required>
+        <div id="attPopup" class="np-popup"></div>
+      </div>
       <select name="status"><option>Present</option><option>Absent</option><option>Late</option></select>
       <input type="text" name="remark" placeholder="Remark">
       <button type="submit">Add</button>
@@ -424,11 +532,30 @@ def attendance_all():
   <div class="card">
     <h2>Attendance Records</h2>
     <table>
-      <tr><th>Student</th><th>Date</th><th>Status</th><th>Remark</th><th>Action</th></tr>
+      <tr><th>Student</th><th>Date (BS)</th><th>Status</th><th>Remark</th><th>Action</th></tr>
       {rows}
     </table>
   </div>
-</div></body></html>"""
+</div>
+<script>
+  const bsDays = {{2080:[31,32,31,32,31,30,30,30,29,30,29,31],2081:[31,32,31,32,31,30,30,30,29,30,29,31],2082:[31,32,31,32,31,30,30,30,29,30,29,31],2083:[31,32,31,32,31,30,30,30,29,30,29,31],2084:[31,32,31,32,31,30,30,30,29,30,29,31],2085:[31,32,31,32,31,30,30,30,29,30,29,31]}};
+  const bsMonths = ["Baishakh","Jestha","Ashadh","Shrawan","Bhadra","Ashwin","Kartik","Mangsir","Poush","Magh","Falgun","Chaitra"];
+  const bsDayNames = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  const holidays = {holidays_json};
+  const refBs = [2083,1,1], refEng = new Date(2026,3,14);
+  function bsToEng(y,m,d){{let diff=0;if(y>=refBs[0]){{for(let yy=refBs[0];yy<y;yy++)diff+=bsDays[yy].reduce((a,b)=>a+b,0);}}else{{for(let yy=y;yy<refBs[0];yy++)diff-=bsDays[yy].reduce((a,b)=>a+b,0);}}for(let mm=1;mm<m;mm++)diff+=bsDays[y][mm-1];diff+=(d-1);const e=new Date(refEng);e.setDate(e.getDate()+diff);return e;}}
+  function engToBs(e){{let diff=Math.floor((e-refEng)/86400000);let y=refBs[0],m=refBs[1],d=refBs[2];while(diff>0){{d++;if(d>bsDays[y][m-1]){{d=1;m++;if(m>12){{m=1;y++;}}}}diff--;}}while(diff<0){{d--;if(d<1){{m--;if(m<1){{m=12;y--;}}d=bsDays[y][m-1];}}diff++;}}return{{y,m,d}};}}
+  const todayEng=new Date(); let curBs=engToBs(todayEng);
+  const inp=document.getElementById('attDate'), pop=document.getElementById('attPopup');
+  function renderCal(){{let h=`<div class="np-header"><button type="button" onclick="prevM()">‹</button><span>${{bsMonths[curBs.m-1]}} ${{curBs.y}}</span><button type="button" onclick="nextM()">›</button></div><div class="np-grid">`;bsDayNames.forEach(d=>h+=`<div class="np-day-name">${{d}}</div>`);const first=bsToEng(curBs.y,curBs.m,1).getDay();for(let i=0;i<first;i++)h+=`<div class="np-cell" style="visibility:hidden"></div>`;for(let d=1;d<=bsDays[curBs.y][curBs.m-1];d++){{const eng=bsToEng(curBs.y,curBs.m,d);const ds=`${{curBs.y}}-${{String(curBs.m).padStart(2,'0')}}-${{String(d).padStart(2,'0')}}`;const hol=holidays.includes(ds);h+=`<div class="np-cell ${{hol?'holiday':''}}" onclick="pick(${{curBs.y}},${{curBs.m}},${{d}})"><span>${{d}}</span><span class="tithi">${{eng.getDate()}}</span>${{hol?'<span class="bida">Bida</span>':''}}</div>`;}}h+=`</div>`;pop.innerHTML=h;}}
+  function prevM(){{curBs.m--;if(curBs.m<1){{curBs.m=12;curBs.y--;}}renderCal();}}
+  function nextM(){{curBs.m++;if(curBs.m>12){{curBs.m=1;curBs.y++;}}renderCal();}}
+  function pick(y,m,d){{inp.value=`${{y}}-${{String(m).padStart(2,'0')}}-${{String(d).padStart(2,'0')}}`;pop.classList.remove('show');}}
+  inp.addEventListener('click',()=>{{renderCal();pop.classList.toggle('show');}});
+  document.addEventListener('click',e=>{{if(!inp.contains(e.target)&&!pop.contains(e.target))pop.classList.remove('show');}});
+  renderCal();
+</script>
+</body></html>"""
 
 @app.route("/attendance/delete/<int:aid>")
 @login_required

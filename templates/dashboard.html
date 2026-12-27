@@ -6,132 +6,7 @@
   <link rel="icon" type="image/png" href="/static/logo.png">
   <style>
     * { box-sizing: border-box; }
-    body {
-      font-family: 'Segoe UI', Arial, sans-serif;
-      margin: 0;
-      background: linear-gradient(135deg, #0f172a, #1e3a8a, #0f172a);
-      overflow-x: hidden;
-      position: relative;
-      min-height: 100vh;
-    }
-
-    /* ===== CHRISTMAS 3D-STYLE BACKGROUND ===== */
-    .xmas-bg {
-      position: fixed;
-      top: 0; left: 0;
-      width: 100%; height: 100%;
-      z-index: 0;
-      pointer-events: none;
-      overflow: hidden;
-      background: linear-gradient(180deg, #0b1e3d 0%, #1e3a8a 40%, #e0f2fe 100%);
-    }
-    /* Moon */
-    .moon {
-      position: absolute;
-      top: 8%; right: 10%;
-      width: 90px; height: 90px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #fff, #e2e8f0, #cbd5e1);
-      box-shadow: 0 0 60px 20px rgba(255,255,255,0.5);
-      animation: moonGlow 4s ease-in-out infinite alternate;
-    }
-    @keyframes moonGlow { from { box-shadow: 0 0 50px 15px rgba(255,255,255,0.4); } to { box-shadow: 0 0 90px 30px rgba(255,255,255,0.7); } }
-
-    /* Snowy hills */
-    .hill {
-      position: absolute;
-      bottom: 0; left: 0;
-      width: 100%; height: 35%;
-      background: linear-gradient(180deg, #e0f2fe, #fff);
-      border-radius: 50% 50% 0 0 / 30% 30% 0 0;
-    }
-    .hill2 {
-      position: absolute;
-      bottom: 0; left: -10%;
-      width: 120%; height: 28%;
-      background: linear-gradient(180deg, #f0f9ff, #fff);
-      border-radius: 50% 50% 0 0 / 40% 40% 0 0;
-    }
-
-    /* Christmas trees */
-    .tree {
-      position: absolute;
-      bottom: 18%;
-      font-size: 80px;
-      filter: drop-shadow(0 10px 15px rgba(0,0,0,0.3));
-      animation: treeSway 3s ease-in-out infinite alternate;
-    }
-    .tree1 { left: 6%; animation-delay: 0s; }
-    .tree2 { right: 8%; font-size: 100px; animation-delay: 0.5s; }
-    .tree3 { left: 25%; font-size: 55px; bottom: 15%; animation-delay: 1s; }
-    @keyframes treeSway {
-      from { transform: rotate(-2deg); }
-      to { transform: rotate(2deg); }
-    }
-    .tree-lights {
-      position: absolute;
-      bottom: 18%;
-      font-size: 80px;
-      opacity: 0.6;
-      animation: twinkle 1.5s ease-in-out infinite alternate;
-    }
-    .tree-lights.tl1 { left: 6%; }
-    .tree-lights.tl2 { right: 8%; font-size: 100px; }
-    @keyframes twinkle { from { opacity: 0.3; } to { opacity: 0.9; } }
-
-    /* Santa + Sleigh + Reindeer */
-    .santa-sleigh {
-      position: absolute;
-      bottom: 22%;
-      left: -400px;
-      display: flex;
-      align-items: center;
-      animation: sleighMove 18s linear infinite;
-    }
-    @keyframes sleighMove {
-      0% { left: -400px; }
-      100% { left: 110%; }
-    }
-    .santa-icon {
-      font-size: 110px;
-      animation: santaWave 0.8s ease-in-out infinite alternate;
-      filter: drop-shadow(0 12px 20px rgba(0,0,0,0.4));
-    }
-    @keyframes santaWave {
-      from { transform: translateY(0) rotate(-3deg); }
-      to { transform: translateY(-8px) rotate(3deg); }
-    }
-    .reindeer {
-      font-size: 70px;
-      animation: trot 0.4s ease-in-out infinite alternate;
-    }
-    .reindeer:nth-child(2) { animation-delay: 0.1s; }
-    .reindeer:nth-child(3) { animation-delay: 0.2s; }
-    @keyframes trot {
-      from { transform: translateY(0) rotate(0deg); }
-      to { transform: translateY(-10px) rotate(5deg); }
-    }
-    .sleigh {
-      font-size: 100px;
-      filter: drop-shadow(0 12px 20px rgba(0,0,0,0.4));
-    }
-
-    /* Snowflakes */
-    .snow {
-      position: absolute;
-      top: -10px;
-      color: #fff;
-      font-size: 20px;
-      pointer-events: none;
-      animation: snowFall linear infinite;
-      opacity: 0.9;
-    }
-    @keyframes snowFall {
-      0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
-      100% { transform: translateY(105vh) rotate(360deg); opacity: 0; }
-    }
-
-    /* ===== PAGE CONTENT ===== */
+    body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; background: linear-gradient(135deg, #eef2f7, #e0e7ff); min-height: 100vh; }
     .navbar { background: #1e293b; color: #fff; padding: 10px 24px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 12px rgba(0,0,0,.15); position: relative; z-index: 10; }
     .navbar .brand { display: flex; align-items: center; gap: 12px; font-weight: bold; font-size: 18px; }
     .navbar .brand img { height: 42px; padding: 4px; border-radius: 6px; }
@@ -139,22 +14,22 @@
     .navbar a:hover { color: #fff; }
 
     .layout { display: flex; gap: 20px; max-width: 1400px; margin: 20px auto; padding: 0 16px; position: relative; z-index: 2; }
-    .sidebar { width: 220px; flex-shrink: 0; }
+    .sidebar { width: 240px; flex-shrink: 0; }
     .main { flex: 1; min-width: 0; }
 
     .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
-    .stat { background: rgba(255,255,255,0.95); border-radius: 10px; padding: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+    .stat { background: #fff; border-radius: 10px; padding: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
     .stat .label { font-size: 12px; color: #64748b; }
     .stat .value { font-size: 20px; font-weight: bold; color: #1e293b; margin-top: 4px; }
 
-    .side-card { background: rgba(255,255,255,0.95); border-radius: 10px; padding: 16px; box-shadow: 0 2px 10px rgba(0,0,0,.08); margin-bottom: 14px; }
+    .side-card { background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 2px 10px rgba(0,0,0,.08); margin-bottom: 14px; }
     .side-card h3 { margin: 0 0 10px; font-size: 14px; color: #1e293b; }
     .side-row { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; }
     .present { color: #16a34a; }
     .absent { color: #dc2626; }
     .late { color: #f59e0b; }
 
-    .card { background: rgba(255,255,255,0.96); border-radius: 10px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,.08); margin-bottom: 20px; }
+    .card { background: #fff; border-radius: 10px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,.08); margin-bottom: 20px; }
     label { display: block; margin-top: 10px; font-weight: bold; font-size: 14px; }
     input, select { width: 100%; padding: 8px; margin-top: 4px; border: 1px solid #cbd5e1; border-radius: 6px; }
     .btn-primary { margin-top: 16px; padding: 12px 20px; background: #2563eb; color: #fff; border: 0; border-radius: 6px; cursor: pointer; font-weight: bold; }
@@ -167,8 +42,7 @@
     /* ===== NEPALI CALENDAR ===== */
     .np-trigger { cursor: pointer; background: #fff; }
     .np-popup { display: none; position: absolute; z-index: 1000; background: #fff; border: 2px solid #1e88e5; border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,0.25); width: 300px; padding: 10px; margin-top: 4px; }
-    .np-popup.show { display: block; animation: popIn 0.2s ease; }
-    @keyframes popIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    .np-popup.show { display: block; }
     .np-header { display: flex; justify-content: space-between; align-items: center; background: linear-gradient(135deg, #1e88e5, #1565c0); color: #fff; padding: 6px 10px; border-radius: 6px; margin-bottom: 6px; font-weight: bold; font-size: 13px; }
     .np-header button { background: rgba(255,255,255,0.25); color: #fff; border: 0; width: 24px; height: 24px; border-radius: 50%; cursor: pointer; font-size: 14px; }
     .np-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
@@ -180,7 +54,7 @@
     .np-cell .tithi { font-size: 8px; font-weight: normal; color: #dc2626; }
     .np-cell .bida { font-size: 7px; color: #dc2626; font-weight: bold; }
 
-    /* ===== RECEIPT PRINT ===== */
+    /* ===== RECEIPT ===== */
     .print-area { display: grid; grid-template-columns: 1fr; gap: 18px; }
     .copy-card { background: #fff; border: 2px solid #cbd5e1; border-radius: 8px; padding: 10px; }
     .receipt-jpg-wrap { position: relative; width: 100%; max-width: 820px; margin: 0 auto; background: #fff; overflow: hidden; }
@@ -208,10 +82,14 @@
 
     .notif { background: #fef3c7; border-left: 4px solid #f59e0b; padding: 10px; border-radius: 6px; margin-bottom: 14px; font-size: 13px; }
     .device-info { font-size: 12px; color: #64748b; line-height: 1.6; }
+    .log-row { font-size: 11px; padding: 4px 0; border-bottom: 1px solid #e2e8f0; }
+    .log-success { color: #16a34a; font-weight: bold; }
+    .log-fail { color: #dc2626; font-weight: bold; }
+    .log-blocked { color: #f59e0b; font-weight: bold; }
 
     @media print {
       @page { size: A4 portrait; margin: 5mm; }
-      .no-print, .navbar, .form-card, .recent-card, .stats, .middle-divider, .sidebar, .xmas-bg, .np-popup, .notif { display: none !important; }
+      .no-print, .navbar, .form-card, .recent-card, .stats, .middle-divider, .sidebar, .np-popup, .notif { display: none !important; }
       .layout { display: block; margin: 0; padding: 0; max-width: 100%; }
       .main { width: 100%; }
       .print-area { display: block; }
@@ -236,24 +114,6 @@
 </head>
 <body>
 
-  <!-- ===== CHRISTMAS BACKGROUND ===== -->
-  <div class="xmas-bg">
-    <div class="moon"></div>
-    <div class="tree tree1">🎄</div>
-    <div class="tree-lights tl1">✨🎄✨</div>
-    <div class="tree tree2">🎄</div>
-    <div class="tree-lights tl2">✨🎄✨</div>
-    <div class="tree tree3">🎄</div>
-    <div class="santa-sleigh">
-      <div class="santa-icon">🎅</div>
-      <div class="sleigh">🛷</div>
-      <div class="reindeer">🦌</div>
-      <div class="reindeer">🦌</div>
-    </div>
-    <div class="hill2"></div>
-    <div class="hill"></div>
-  </div>
-
   <div class="navbar no-print">
     <div class="brand">
       <img src="/static/logo.png" alt="Logo">
@@ -277,12 +137,28 @@
         <div class="side-row"><span>Late</span><span class="late">{{ late }}</span></div>
       </div>
       <div class="side-card">
-        <h3>🖥️ Login Info</h3>
+        <h3>🖥️ Current Login</h3>
         <div class="device-info">
           <b>Time:</b> {{ login_time }}<br>
           <b>IP:</b> {{ ip }}<br>
           <b>Device:</b> {{ device[:40] }}
         </div>
+      </div>
+      <div class="side-card">
+        <h3>🔐 Login History</h3>
+        <div style="max-height:180px; overflow-y:auto;">
+          {% for log in logs %}
+          <div class="log-row">
+            {{ log.login_time }}<br>
+            <b>{{ log.ip }}</b><br>
+            <span class="{% if 'SUCCESS' in log.status %}log-success{% elif 'BLOCKED' in log.status %}log-blocked{% else %}log-fail{% endif %}">{{ log.status }}</span>
+            <a href="/logs/delete/{{ log.id }}" style="color:#dc2626;text-decoration:none;font-size:10px;margin-left:4px;">✕</a>
+          </div>
+          {% else %}
+          <div class="device-info">No logs.</div>
+          {% endfor %}
+        </div>
+        <a href="/logs/clear" style="font-size:11px; color:#dc2626; text-decoration:none; display:inline-block; margin-top:6px;" onclick="return confirm('Sabai logs delete?')">Clear All Logs</a>
       </div>
       <div class="side-card">
         <h3>📞 Contact</h3>
@@ -291,7 +167,7 @@
     </div>
 
     <div class="main">
-      <div class="notif no-print">🔔 <b>Notification:</b> Welcome back! Aaj ko collection Rs. {{ total_today }} chha. 🎄 Merry Christmas!</div>
+      <div class="notif no-print">🔔 <b>Notification:</b> Welcome back! Aaj ko collection Rs. {{ total_today }} chha.</div>
 
       <div class="stats no-print">
         <div class="stat"><div class="label">Total Receipts</div><div class="value">{{ count_all }}</div></div>
@@ -328,6 +204,26 @@
           <label>Received By</label><input type="text" name="received_by" required>
           <button type="submit" class="btn-primary">Generate Receipt (2 Copy + QR)</button>
         </form>
+      </div>
+
+      <!-- ===== BIDA / HOLIDAY MANAGEMENT ===== -->
+      <div class="card no-print">
+        <h2>🎉 Manage Bida (Holidays) — Nepali Calendar</h2>
+        <form method="POST" action="/holidays" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <input type="text" name="bs_date" id="holidayDate" placeholder="YYYY-MM-DD (BS)" required style="width:170px;">
+          <input type="text" name="title" placeholder="Bida name (e.g. Tamu Lhosar)" required style="flex:1; min-width:180px;">
+          <button type="submit" class="btn-primary" style="margin-top:0;">Add Bida</button>
+        </form>
+        <div style="margin-top:12px; display:flex; flex-wrap:wrap; gap:8px;">
+          {% for h in holidays %}
+            <span style="background:#fee2e2;color:#dc2626;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:bold;">
+              {{ h.bs_date }} — {{ h.title }}
+              <a href="/holidays/delete/{{ h.id }}" style="color:#991b1b;margin-left:6px;text-decoration:none;font-weight:bold;">✕</a>
+            </span>
+          {% else %}
+            <span style="color:#64748b;font-size:13px;">No holidays added yet. Calendar bata date click garera mathi auto-fill huncha.</span>
+          {% endfor %}
+        </div>
       </div>
 
       {% if active %}
@@ -390,21 +286,8 @@
     </div>
   </div>
 
-  <!-- ===== SNOWFLAKES + NEPALI CALENDAR JS ===== -->
+  <!-- ===== NEPALI CALENDAR JS ===== -->
   <script>
-    // Snowflakes
-    setInterval(function() {
-      const s = document.createElement('div');
-      s.className = 'snow';
-      s.innerHTML = '❄';
-      s.style.left = Math.random() * 100 + 'vw';
-      s.style.animationDuration = (Math.random() * 4 + 5) + 's';
-      s.style.fontSize = (Math.random() * 15 + 10) + 'px';
-      document.body.appendChild(s);
-      setTimeout(() => s.remove(), 10000);
-    }, 400);
-
-    // Nepali Calendar
     const bsDays = {
       2080: [31,32,31,32,31,30,30,30,29,30,29,31],
       2081: [31,32,31,32,31,30,30,30,29,30,29,31],
@@ -415,6 +298,7 @@
     };
     const bsMonths = ["Baishakh","Jestha","Ashadh","Shrawan","Bhadra","Ashwin","Kartik","Mangsir","Poush","Magh","Falgun","Chaitra"];
     const bsDayNames = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+    const holidays = {{ holidays_json|safe }};
     const refBs = [2083, 1, 1];
     const refEng = new Date(2026, 3, 14);
 
@@ -433,7 +317,7 @@
     }
 
     function engToBs(eng) {
-      let diff = Math.floor((eng - refEng) / (1000*60*60*24));
+      let diff = Math.floor((eng - refEng) / 86400000);
       let y = refBs[0], m = refBs[1], d = refBs[2];
       while (diff > 0) { d++; if (d > bsDays[y][m-1]) { d = 1; m++; if (m > 12) { m = 1; y++; } } diff--; }
       while (diff < 0) { d--; if (d < 1) { m--; if (m < 1) { m = 12; y--; } d = bsDays[y][m-1]; } diff++; }
@@ -444,7 +328,6 @@
     let curBs = engToBs(todayEng);
     const input = document.getElementById('nepaliDateInput');
     const popup = document.getElementById('npPopup');
-    const holidays = ["2083-09-07", "2083-09-25", "2083-10-01"];
 
     function renderCal() {
       let html = `<div class="np-header">
@@ -471,7 +354,10 @@
     function prevM() { curBs.m--; if (curBs.m < 1) { curBs.m = 12; curBs.y--; } renderCal(); }
     function nextM() { curBs.m++; if (curBs.m > 12) { curBs.m = 1; curBs.y++; } renderCal(); }
     function pick(y, m, d) {
-      input.value = `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const val = `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      input.value = val;
+      const hd = document.getElementById('holidayDate');
+      if (hd) hd.value = val;
       popup.classList.remove('show');
     }
 
