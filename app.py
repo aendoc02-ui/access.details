@@ -8,9 +8,6 @@ app.secret_key = "access_education_secret_key_2026"
 DB = "receipts.db"
 ADMIN_PASS = "admin123"
 CONTACT = "+977-9800000000"
-
-# ===== STRONG SECURITY: kun IP bata admin panel chalne =====
-# Timro computer ko IP thap (natna "127.0.0.1" local). Aru IP bata login garda blocked.
 ALLOWED_IPS = ["127.0.0.1", "192.168.1.21"]
 
 def get_local_ip():
@@ -80,7 +77,7 @@ def login():
     if request.method == "POST":
         ip = request.remote_addr
         device = request.headers.get("User-Agent", "Unknown")
-        allowed = (ip in ALLOWED_IPS) or ("127.0.0.1" == ip)
+        allowed = (ip in ALLOWED_IPS) or (ip == "127.0.0.1")
         if not allowed:
             conn = get_db()
             conn.execute("INSERT INTO login_logs (ip, device, login_time, status) VALUES (?,?,?,?)",
@@ -103,6 +100,7 @@ def login():
                 (ip, device, datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "FAILED (wrong password)"))
             conn.commit(); conn.close()
             error = "Galat password! Feri try gara."
+    err_html = f'<div class="err">{error}</div>' if error else ''
     return f"""<!DOCTYPE html>
 <html>
 <head>
@@ -127,21 +125,17 @@ def login():
       50% {{ background-position: 100% 50%; }}
       100% {{ background-position: 0% 50%; }}
     }}
-
-    /* ===== CUTE CARTOON CHARACTER (mouse drag garda move) ===== */
-    .cartoon {
+    .cartoon {{
       position: fixed;
       top: 50%; left: 50%;
       transform: translate(-50%, -50%);
       width: 180px; height: 180px;
       cursor: grab;
       z-index: 3;
-      transition: transform 0.05s linear;
       filter: drop-shadow(0 10px 20px rgba(0,0,0,0.4));
     }}
     .cartoon:active {{ cursor: grabbing; }}
     .cartoon svg {{ width: 100%; height: 100%; }}
-
     .login-card {{
       background: rgba(255,255,255,0.95);
       padding: 40px 36px;
@@ -199,8 +193,6 @@ def login():
   </style>
 </head>
 <body>
-
-  <!-- ===== CUTE CARTOON CHARACTER (draggable) ===== -->
   <div class="cartoon" id="cartoon">
     <svg viewBox="0 0 100 100">
       <circle cx="50" cy="55" r="30" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
@@ -214,12 +206,11 @@ def login():
       <path d="M20 88 L50 75 L80 88" stroke="#2563eb" stroke-width="10" fill="none" stroke-linecap="round"/>
     </svg>
   </div>
-
   <div class="login-card">
     <div class="logo-area"><img src="/static/logo.png" alt="Logo"></div>
     <h2>Admin Login</h2>
     <div class="sub">Access Education Network — IELTS Payment</div>
-    {'<div class="err">'+error+'</div>' if error else ''}
+    {err_html}
     <form method="POST">
       <div class="input-group">
         <input type="password" id="pw" name="password" placeholder="Password" required autofocus>
@@ -229,24 +220,19 @@ def login():
     </form>
     <p style="text-align:center;font-size:11px;color:#94a3b8;margin-top:16px;">Contact: {CONTACT}</p>
   </div>
-
   <script>
     function togglePw() {{
       const pw = document.getElementById('pw');
       pw.type = pw.type === 'password' ? 'text' : 'password';
     }}
-
-    // ===== CUTE CARTOON: mouse drag garda move + eyes follow =====
     const cartoon = document.getElementById('cartoon');
     let dragging = false, offsetX = 0, offsetY = 0;
-
     cartoon.addEventListener('mousedown', (e) => {{
       dragging = true;
       const rect = cartoon.getBoundingClientRect();
       offsetX = e.clientX - (rect.left + rect.width/2);
       offsetY = e.clientY - (rect.top + rect.height/2);
     }});
-
     document.addEventListener('mousemove', (e) => {{
       if (dragging) {{
         const x = e.clientX - offsetX;
@@ -255,8 +241,6 @@ def login():
         cartoon.style.top = y + 'px';
         cartoon.style.transform = 'translate(-50%, -50%) scale(1.05)';
       }}
-      // Eyes follow mouse (even without drag)
-      const pupils = document.querySelectorAll('#pupilL, #pupilR');
       const rect = cartoon.getBoundingClientRect();
       const cx = rect.left + rect.width/2;
       const cy = rect.top + rect.height/2;
@@ -268,7 +252,6 @@ def login():
       document.getElementById('pupilR').setAttribute('cx', 62 + dx);
       document.getElementById('pupilR').setAttribute('cy', 50 + dy);
     }});
-
     document.addEventListener('mouseup', () => {{
       if (dragging) {{
         dragging = false;
