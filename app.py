@@ -7,7 +7,6 @@ app = Flask(__name__)
 app.secret_key = "access_education_secret_key_2026"
 DB = "receipts.db"
 ADMIN_PASS = "admin123"
-CONTACT = "+977-9800000000"
 ALLOWED_IPS = ["127.0.0.1", "192.168.1.21"]
 
 def get_local_ip():
@@ -81,7 +80,7 @@ def login():
         if not allowed:
             conn = get_db()
             conn.execute("INSERT INTO login_logs (ip, device, login_time, status) VALUES (?,?,?,?)",
-                (ip, device, datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "BLOCKED (IP not allowed)"))
+                (ip, device, datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "BLOCKED"))
             conn.commit(); conn.close()
             error = f"Access denied! Yo IP ({ip}) bata admin panel chalna paudaina."
         elif request.form.get("password") == ADMIN_PASS:
@@ -97,7 +96,7 @@ def login():
         else:
             conn = get_db()
             conn.execute("INSERT INTO login_logs (ip, device, login_time, status) VALUES (?,?,?,?)",
-                (ip, device, datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "FAILED (wrong password)"))
+                (ip, device, datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "FAILED"))
             conn.commit(); conn.close()
             error = "Galat password! Feri try gara."
     err_html = f'<div class="err">{error}</div>' if error else ''
@@ -218,7 +217,6 @@ def login():
       </div>
       <button type="submit">Login</button>
     </form>
-    <p style="text-align:center;font-size:11px;color:#94a3b8;margin-top:16px;">Contact: {CONTACT}</p>
   </div>
   <script>
     function togglePw() {{
@@ -308,7 +306,7 @@ def index():
     return render_template("dashboard.html", receipts=receipts, active=active, qr_student=qr_student,
                            today=today, q=q, total_all=total_all, total_today=total_today, count_all=count_all,
                            total_att=total_att, present=present, absent=absent, late=late,
-                           device=device, ip=ip, login_time=login_time, contact=CONTACT,
+                           device=device, ip=ip, login_time=login_time,
                            holidays=holidays, holidays_json=holidays_json, logs=logs)
 
 @app.route("/holidays", methods=["POST"])
@@ -413,8 +411,7 @@ def student_view(sid):
   body{{font-family:'Segoe UI',Arial;margin:0;background:#eef2f7}}
   .top{{background:linear-gradient(135deg,#1e293b,#7f1d3a);color:#fff;padding:20px;text-align:center;font-weight:bold;font-size:16px}}
   .container{{max-width:700px;margin:20px auto;padding:0 16px}}
-  .card{{background:#fff;padding:24px;border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.08);margin-bottom:18px;animation:fadeInUp .5s ease}}
-  @keyframes fadeInUp{{from{{opacity:0;transform:translateY(20px)}}to{{opacity:1;transform:translateY(0)}}}}
+  .card{{background:#fff;padding:24px;border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.08);margin-bottom:18px}}
   .info{{font-size:15px;line-height:1.8}}
   table{{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px}}
   th,td{{border:1px solid #e2e8f0;padding:10px;text-align:left}}
@@ -435,7 +432,6 @@ def student_view(sid):
     <h2>Attendance Sheet</h2>
     <table><tr><th>Date (BS)</th><th>Status</th><th>Remark</th></tr>{att_rows}</table>
   </div>
-  <p style="text-align:center;font-size:12px;color:#64748b">Contact: {CONTACT}</p>
 </div></body></html>"""
 
 @app.route("/payment/<int:sid>")

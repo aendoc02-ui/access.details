@@ -7,28 +7,22 @@
   <style>
     * { box-sizing: border-box; }
     body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; background: linear-gradient(135deg, #eef2f7, #e0e7ff); min-height: 100vh; }
-    .navbar { background: #1e293b; color: #fff; padding: 10px 24px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 12px rgba(0,0,0,.15); position: relative; z-index: 10; }
+    .navbar { background: #1e293b; color: #fff; padding: 10px 24px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 12px rgba(0,0,0,.15); }
     .navbar .brand { display: flex; align-items: center; gap: 12px; font-weight: bold; font-size: 18px; }
     .navbar .brand img { height: 42px; padding: 4px; border-radius: 6px; }
     .navbar a { color: #cbd5e1; text-decoration: none; font-weight: bold; margin-left: 16px; }
     .navbar a:hover { color: #fff; }
-
-    .layout { display: flex; gap: 20px; max-width: 1400px; margin: 20px auto; padding: 0 16px; position: relative; z-index: 2; }
+    .layout { display: flex; gap: 20px; max-width: 1400px; margin: 20px auto; padding: 0 16px; }
     .sidebar { width: 240px; flex-shrink: 0; }
     .main { flex: 1; min-width: 0; }
-
     .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
     .stat { background: #fff; border-radius: 10px; padding: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
     .stat .label { font-size: 12px; color: #64748b; }
     .stat .value { font-size: 20px; font-weight: bold; color: #1e293b; margin-top: 4px; }
-
     .side-card { background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 2px 10px rgba(0,0,0,.08); margin-bottom: 14px; }
     .side-card h3 { margin: 0 0 10px; font-size: 14px; color: #1e293b; }
     .side-row { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; }
-    .present { color: #16a34a; }
-    .absent { color: #dc2626; }
-    .late { color: #f59e0b; }
-
+    .present { color: #16a34a; } .absent { color: #dc2626; } .late { color: #f59e0b; }
     .card { background: #fff; border-radius: 10px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,.08); margin-bottom: 20px; }
     label { display: block; margin-top: 10px; font-weight: bold; font-size: 14px; }
     input, select { width: 100%; padding: 8px; margin-top: 4px; border: 1px solid #cbd5e1; border-radius: 6px; }
@@ -38,8 +32,6 @@
     .search-bar { display: flex; gap: 10px; margin-bottom: 14px; }
     .search-bar input { flex: 1; margin-top: 0; }
     .search-bar button { padding: 8px 16px; background: #1e293b; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
-
-    /* ===== NEPALI CALENDAR ===== */
     .np-trigger { cursor: pointer; background: #fff; }
     .np-popup { display: none; position: absolute; z-index: 1000; background: #fff; border: 2px solid #1e88e5; border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,0.25); width: 300px; padding: 10px; margin-top: 4px; }
     .np-popup.show { display: block; }
@@ -53,8 +45,6 @@
     .np-cell.holiday { background: #fee2e2; color: #dc2626; }
     .np-cell .tithi { font-size: 8px; font-weight: normal; color: #dc2626; }
     .np-cell .bida { font-size: 7px; color: #dc2626; font-weight: bold; }
-
-    /* ===== RECEIPT ===== */
     .print-area { display: grid; grid-template-columns: 1fr; gap: 18px; }
     .copy-card { background: #fff; border: 2px solid #cbd5e1; border-radius: 8px; padding: 10px; }
     .receipt-jpg-wrap { position: relative; width: 100%; max-width: 820px; margin: 0 auto; background: #fff; overflow: hidden; }
@@ -74,19 +64,16 @@
     .middle-divider .ornament { font-size: 16px; color: #334155; font-weight: bold; }
     .qr-bottom { display: flex; justify-content: flex-start; align-items: center; padding: 6px; background: #fff; border: 2px dashed #64748b; border-radius: 6px; }
     .qr-img { width: 100px; height: 100px; border: 2px solid #000; }
-
     table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
     th, td { border: 1px solid #cbd5e1; padding: 8px; text-align: left; }
     th { background: #1e293b; color: #fff; }
     tbody tr:hover { background: #f1f5f9; }
-
     .notif { background: #fef3c7; border-left: 4px solid #f59e0b; padding: 10px; border-radius: 6px; margin-bottom: 14px; font-size: 13px; }
     .device-info { font-size: 12px; color: #64748b; line-height: 1.6; }
     .log-row { font-size: 11px; padding: 4px 0; border-bottom: 1px solid #e2e8f0; }
     .log-success { color: #16a34a; font-weight: bold; }
     .log-fail { color: #dc2626; font-weight: bold; }
     .log-blocked { color: #f59e0b; font-weight: bold; }
-
     @media print {
       @page { size: A4 portrait; margin: 5mm; }
       .no-print, .navbar, .form-card, .recent-card, .stats, .middle-divider, .sidebar, .np-popup, .notif { display: none !important; }
@@ -160,10 +147,6 @@
         </div>
         <a href="/logs/clear" style="font-size:11px; color:#dc2626; text-decoration:none; display:inline-block; margin-top:6px;" onclick="return confirm('Sabai logs delete?')">Clear All Logs</a>
       </div>
-      <div class="side-card">
-        <h3>📞 Contact</h3>
-        <div class="device-info">{{ contact }}</div>
-      </div>
     </div>
 
     <div class="main">
@@ -206,7 +189,6 @@
         </form>
       </div>
 
-      <!-- ===== BIDA / HOLIDAY MANAGEMENT ===== -->
       <div class="card no-print">
         <h2>🎉 Manage Bida (Holidays) — Nepali Calendar</h2>
         <form method="POST" action="/holidays" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
@@ -286,7 +268,6 @@
     </div>
   </div>
 
-  <!-- ===== NEPALI CALENDAR JS ===== -->
   <script>
     const bsDays = {
       2080: [31,32,31,32,31,30,30,30,29,30,29,31],
