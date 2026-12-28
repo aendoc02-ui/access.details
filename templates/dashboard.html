@@ -86,7 +86,6 @@
     .log-success { color: #16a34a; font-weight: bold; }
     .log-fail { color: #dc2626; font-weight: bold; }
     .log-blocked { color: #f59e0b; font-weight: bold; }
-    .log-actions a { text-decoration: none; font-size: 10px; margin-left: 4px; }
 
     @media print {
       @page { size: A4 portrait; margin: 5mm; }
@@ -280,12 +279,10 @@
             IP: <b>{{ log.ip }}</b><br>
             Device: {{ log.device[:30] }}<br>
             <span class="{% if 'SUCCESS' in log.status %}log-success{% elif 'BLOCKED' in log.status %}log-blocked{% else %}log-fail{% endif %}">{{ log.status }}</span>
-            <span class="log-actions">
-              <a href="/logs/delete/{{ log.id }}" style="color:#dc2626;" onclick="return confirm('Delete yo log?')">✕ Delete</a>
-              {% if 'SUCCESS' not in log.status %}
-              <a href="/block_ip/{{ log.ip }}" style="color:#f59e0b;" onclick="return confirm('Yo IP ({{ log.ip }}) block garna?')">🚫 Block IP</a>
-              {% endif %}
-            </span>
+            <a href="/logs/delete/{{ log.id }}" style="color:#dc2626;font-size:10px;margin-left:4px;" onclick="return confirm('Delete log?')">✕ Delete</a>
+            {% if 'SUCCESS' not in log.status %}
+            <a href="/block_ip/{{ log.ip }}" style="color:#f59e0b;font-size:10px;margin-left:4px;" onclick="return confirm('Yo IP block?')">🚫 Block</a>
+            {% endif %}
           </div>
           {% else %}
           <div class="device-info">No logs.</div>
@@ -297,8 +294,7 @@
         <h3>🚫 Blocked IPs</h3>
         {% for b in blocked_ips %}
         <div class="log-row">
-          <b>{{ b.ip }}</b><br>
-          <span class="log-blocked">Blocked: {{ b.blocked_at }}</span>
+          <b>{{ b.ip }}</b> <span class="log-blocked">Blocked: {{ b.blocked_at }}</span>
           <a href="/unblock_ip/{{ b.id }}" style="color:#16a34a;font-size:10px;margin-left:6px;">✔ Unblock</a>
         </div>
         {% else %}
@@ -364,9 +360,9 @@
         const eng = bsToEng(curBs.y, curBs.m, d);
         const dateStr = `${curBs.y}-${String(curBs.m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
         const isToday = eng.toDateString() === todayEng.toDateString();
-        const isHoliday = holidays.includes(dateStr);
-        html += `<div class="np-cell ${isToday ? 'today' : ''} ${isHoliday ? 'holiday' : ''}" onclick="pick(${curBs.y},${curBs.m},${d})">
-          <span>${d}</span><span class="tithi">${eng.getDate()}</span>${isHoliday ? '<span class="bida">Bida</span>' : ''}</div>`;
+        const holidayTitle = holidays[dateStr];
+        html += `<div class="np-cell ${isToday ? 'today' : ''} ${holidayTitle ? 'holiday' : ''}" onclick="pick(${curBs.y},${curBs.m},${d})">
+          <span>${d}</span><span class="tithi">${eng.getDate()}</span>${holidayTitle ? '<span class="bida">'+holidayTitle.substring(0,8)+'</span>' : ''}</div>`;
       }
       html += `</div>`;
       popup.innerHTML = html;

@@ -76,31 +76,37 @@ def login_required(f):
 @app.route("/login", methods=["GET", "POST"])
 def login():
     error = None
+    blocked_mode = False
     if request.method == "POST":
         ip = request.remote_addr
         device = request.headers.get("User-Agent", "Unknown")
         conn = get_db()
         blocked = conn.execute("SELECT * FROM blocked_ips WHERE ip=?", (ip,)).fetchone()
-        conn.close()
         if blocked:
-            error = f"Yo IP ({ip}) blocked chha! Admin le block gareko chha."
+            conn.close()
+            blocked_mode = True
+            error = f"🚫 Yo IP ({ip}) BLOCKED chha! Access denied. Page close garidai chha..."
+            # session clear
+            session.clear()
         elif request.form.get("password") == ADMIN_PASS:
             session["admin"] = True
             session["device"] = device
             session["ip"] = ip
             session["login_time"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-            conn = get_db()
             conn.execute("INSERT INTO login_logs (ip, device, login_time, status) VALUES (?,?,?,?)",
                 (ip, device, session["login_time"], "SUCCESS"))
             conn.commit(); conn.close()
             return redirect(url_for("index"))
         else:
-            conn = get_db()
             conn.execute("INSERT INTO login_logs (ip, device, login_time, status) VALUES (?,?,?,?)",
                 (ip, device, datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "FAILED"))
             conn.commit(); conn.close()
             error = "Galat password! Feri try gara."
+        if blocked:
+            conn.close()
+
     err_html = f'<div class="err">{error}</div>' if error else ''
+    close_script = "<script>setTimeout(function(){ window.close(); }, 3000);</script>" if blocked_mode else ""
     return f"""<!DOCTYPE html>
 <html>
 <head>
@@ -126,22 +132,21 @@ def login():
       100% {{ background-position: 0% 50%; }}
     }}
 
-    /* ===== CUTE CARTOON CHARACTERS (2 ota, move garda mouse sanga) ===== */
+    /* ===== CUTE CARTOON CHARACTERS (2 ota) ===== */
     .cartoon {{
       position: fixed;
-      width: 150px; height: 150px;
+      width: 170px; height: 170px;
       cursor: grab;
       z-index: 3;
-      filter: drop-shadow(0 10px 20px rgba(0,0,0,0.45));
-      transition: transform 0.05s linear;
+      filter: drop-shadow(0 12px 24px rgba(0,0,0,0.5));
     }}
     .cartoon:active {{ cursor: grabbing; }}
     .cartoon svg {{ width: 100%; height: 100%; }}
-    .cartoon1 {{ top: 20%; left: 15%; }}
-    .cartoon2 {{ top: 60%; right: 15%; width: 170px; height: 170px; }}
+    .cartoon1 {{ top: 18%; left: 14%; }}
+    .cartoon2 {{ top: 58%; right: 14%; width: 190px; height: 190px; }}
 
     .login-card {{
-      background: rgba(255,255,255,0.95);
+      background: rgba(255,255,255,0.96);
       padding: 40px 36px;
       border-radius: 20px;
       box-shadow: 0 25px 60px rgba(0,0,0,0.45);
@@ -186,8 +191,9 @@ def login():
     button:hover {{ transform: translateY(-2px); box-shadow: 0 10px 25px rgba(37,99,235,0.4); }}
     .err {{
       color: #dc2626; font-size: 13px; text-align: center;
-      margin-bottom: 14px; padding: 8px; background: #fef2f2;
-      border-radius: 8px; animation: shake 0.4s;
+      margin-bottom: 14px; padding: 10px; background: #fef2f2;
+      border-radius: 8px; font-weight: bold;
+      animation: shake 0.4s;
     }}
     @keyframes shake {{
       0%, 100% {{ transform: translateX(0); }}
@@ -200,29 +206,54 @@ def login():
 
   <div class="cartoon cartoon1" id="cartoon1">
     <svg viewBox="0 0 100 100">
-      <circle cx="50" cy="55" r="30" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
-      <circle cx="38" cy="50" r="5" fill="#fff" stroke="#1e293b" stroke-width="2"/>
-      <circle cx="62" cy="50" r="5" fill="#fff" stroke="#1e293b" stroke-width="2"/>
-      <circle id="pupilL1" cx="38" cy="50" r="2.5" fill="#1e293b"/>
-      <circle id="pupilR1" cx="62" cy="50" r="2.5" fill="#1e293b"/>
-      <path d="M38 65 Q50 75 62 65" stroke="#1e293b" stroke-width="3" fill="none" stroke-linecap="round"/>
-      <path d="M22 35 Q30 15 45 25" stroke="#f87171" stroke-width="5" fill="none" stroke-linecap="round"/>
-      <circle cx="28" cy="28" r="6" fill="#f87171"/>
-      <path d="M20 88 L50 75 L80 88" stroke="#2563eb" stroke-width="10" fill="none" stroke-linecap="round"/>
+      <!-- Body -->
+      <ellipse cx="50" cy="95" rx="22" ry="18" fill="#2563eb"/>
+      <!-- Head -->
+      <circle cx="50" cy="50" r="32" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+      <!-- Hair tuft -->
+      <path d="M32 28 Q42 12 55 24 Q48 20 40 30 Z" fill="#7c3aed"/>
+      <!-- Eyes (closed default) -->
+      <g id="eyeGroup1">
+        <circle cx="38" cy="48" r="7" fill="#fff" stroke="#1e293b" stroke-width="2"/>
+        <circle cx="62" cy="48" r="7" fill="#fff" stroke="#1e293b" stroke-width="2"/>
+        <circle id="pupilL1" cx="38" cy="48" r="3.5" fill="#1e293b"/>
+        <circle id="pupilR1" cx="62" cy="48" r="3.5" fill="#1e293b"/>
+        <circle cx="36" cy="46" r="1.2" fill="#fff"/>
+        <circle cx="60" cy="46" r="1.2" fill="#fff"/>
+      </g>
+      <!-- Closed eyes (hidden initially) -->
+      <g id="closedEye1" style="display:none">
+        <path d="M31 48 Q38 54 45 48" stroke="#1e293b" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M55 48 Q62 54 69 48" stroke="#1e293b" stroke-width="3" fill="none" stroke-linecap="round"/>
+      </g>
+      <!-- Blush -->
+      <circle cx="28" cy="58" r="4" fill="#fca5a5" opacity="0.7"/>
+      <circle cx="72" cy="58" r="4" fill="#fca5a5" opacity="0.7"/>
+      <!-- Smile -->
+      <path d="M40 64 Q50 73 60 64" stroke="#1e293b" stroke-width="3" fill="none" stroke-linecap="round"/>
     </svg>
   </div>
 
   <div class="cartoon cartoon2" id="cartoon2">
     <svg viewBox="0 0 100 100">
-      <circle cx="50" cy="55" r="30" fill="#bfdbfe" stroke="#1e293b" stroke-width="3"/>
-      <circle cx="38" cy="50" r="5" fill="#fff" stroke="#1e293b" stroke-width="2"/>
-      <circle cx="62" cy="50" r="5" fill="#fff" stroke="#1e293b" stroke-width="2"/>
-      <circle id="pupilL2" cx="38" cy="50" r="2.5" fill="#1e293b"/>
-      <circle id="pupilR2" cx="62" cy="50" r="2.5" fill="#1e293b"/>
-      <path d="M38 68 Q50 78 62 68" stroke="#1e293b" stroke-width="3" fill="none" stroke-linecap="round"/>
-      <path d="M22 38 Q30 18 45 28" stroke="#f59e0b" stroke-width="5" fill="none" stroke-linecap="round"/>
-      <circle cx="28" cy="31" r="6" fill="#f59e0b"/>
-      <path d="M20 88 L50 75 L80 88" stroke="#16a34a" stroke-width="10" fill="none" stroke-linecap="round"/>
+      <ellipse cx="50" cy="95" rx="22" ry="18" fill="#16a34a"/>
+      <circle cx="50" cy="50" r="32" fill="#bfdbfe" stroke="#1e293b" stroke-width="3"/>
+      <path d="M30 30 Q45 10 60 28 Q50 20 40 32 Z" fill="#f59e0b"/>
+      <g id="eyeGroup2">
+        <circle cx="38" cy="48" r="7" fill="#fff" stroke="#1e293b" stroke-width="2"/>
+        <circle cx="62" cy="48" r="7" fill="#fff" stroke="#1e293b" stroke-width="2"/>
+        <circle id="pupilL2" cx="38" cy="48" r="3.5" fill="#1e293b"/>
+        <circle id="pupilR2" cx="62" cy="48" r="3.5" fill="#1e293b"/>
+        <circle cx="36" cy="46" r="1.2" fill="#fff"/>
+        <circle cx="60" cy="46" r="1.2" fill="#fff"/>
+      </g>
+      <g id="closedEye2" style="display:none">
+        <path d="M31 48 Q38 54 45 48" stroke="#1e293b" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M55 48 Q62 54 69 48" stroke="#1e293b" stroke-width="3" fill="none" stroke-linecap="round"/>
+      </g>
+      <circle cx="28" cy="58" r="4" fill="#fca5a5" opacity="0.7"/>
+      <circle cx="72" cy="58" r="4" fill="#fca5a5" opacity="0.7"/>
+      <path d="M40 64 Q50 73 60 64" stroke="#1e293b" stroke-width="3" fill="none" stroke-linecap="round"/>
     </svg>
   </div>
 
@@ -233,20 +264,42 @@ def login():
     {err_html}
     <form method="POST">
       <div class="input-group">
-        <input type="password" id="pw" name="password" placeholder="Password" required autofocus>
-        <span class="toggle-eye" onclick="togglePw()">👁️</span>
+        <input type="password" id="pw" name="password" placeholder="Password" required autofocus onfocus="openEyes()" onblur="closeEyes()">
+        <span class="toggle-eye" id="toggleEye" onclick="togglePw()">🙈</span>
       </div>
       <button type="submit">Login</button>
     </form>
   </div>
 
+  {close_script}
+
   <script>
+    let pwVisible = false;
     function togglePw() {{
       const pw = document.getElementById('pw');
-      pw.type = pw.type === 'password' ? 'text' : 'password';
+      pwVisible = !pwVisible;
+      pw.type = pwVisible ? 'text' : 'password';
+      const eye = document.getElementById('toggleEye');
+      eye.textContent = pwVisible ? '👁️' : '🙈';
+      if (pwVisible) openEyes(); else closeEyes();
     }}
+    function openEyes() {{
+      document.getElementById('eyeGroup1').style.display = 'inline';
+      document.getElementById('closedEye1').style.display = 'none';
+      document.getElementById('eyeGroup2').style.display = 'inline';
+      document.getElementById('closedEye2').style.display = 'none';
+    }}
+    function closeEyes() {{
+      if (pwVisible) return;
+      document.getElementById('eyeGroup1').style.display = 'none';
+      document.getElementById('closedEye1').style.display = 'inline';
+      document.getElementById('eyeGroup2').style.display = 'none';
+      document.getElementById('closedEye2').style.display = 'inline';
+    }}
+    // Initial eyes closed
+    closeEyes();
 
-    function setupCartoon(id, pupilL, pupilR) {{
+    function setupCartoon(id, eyeGroup, closedEye, pupilL, pupilR) {{
       const el = document.getElementById(id);
       let dragging = false, offsetX = 0, offsetY = 0;
       el.addEventListener('mousedown', (e) => {{
@@ -263,18 +316,20 @@ def login():
           el.style.top = y + 'px';
           el.style.right = 'auto';
           el.style.bottom = 'auto';
-          el.style.transform = 'translate(-50%, -50%) scale(1.05)';
+          el.style.transform = 'translate(-50%, -50%) scale(1.08)';
         }}
-        const rect = el.getBoundingClientRect();
-        const cx = rect.left + rect.width/2;
-        const cy = rect.top + rect.height/2;
-        const angle = Math.atan2(e.clientY - cy, e.clientX - cx);
-        const dx = Math.cos(angle) * 3;
-        const dy = Math.sin(angle) * 3;
-        pupilL.setAttribute('cx', 38 + dx);
-        pupilL.setAttribute('cy', 50 + dy);
-        pupilR.setAttribute('cx', 62 + dx);
-        pupilR.setAttribute('cy', 50 + dy);
+        if (eyeGroup.style.display !== 'none') {{
+          const rect = el.getBoundingClientRect();
+          const cx = rect.left + rect.width/2;
+          const cy = rect.top + rect.height/2;
+          const angle = Math.atan2(e.clientY - cy, e.clientX - cx);
+          const dx = Math.cos(angle) * 4;
+          const dy = Math.sin(angle) * 4;
+          pupilL.setAttribute('cx', 38 + dx);
+          pupilL.setAttribute('cy', 48 + dy);
+          pupilR.setAttribute('cx', 62 + dx);
+          pupilR.setAttribute('cy', 48 + dy);
+        }}
       }});
       document.addEventListener('mouseup', () => {{
         if (dragging) {{
@@ -284,8 +339,10 @@ def login():
       }});
     }}
 
-    setupCartoon('cartoon1', document.getElementById('pupilL1'), document.getElementById('pupilR1'));
-    setupCartoon('cartoon2', document.getElementById('pupilL2'), document.getElementById('pupilR2'));
+    setupCartoon('cartoon1', document.getElementById('eyeGroup1'), document.getElementById('closedEye1'),
+                 document.getElementById('pupilL1'), document.getElementById('pupilR1'));
+    setupCartoon('cartoon2', document.getElementById('eyeGroup2'), document.getElementById('closedEye2'),
+                 document.getElementById('pupilL2'), document.getElementById('pupilR2'));
   </script>
 </body>
 </html>"""
@@ -316,7 +373,7 @@ def index():
     late = conn.execute("SELECT COUNT(*) FROM attendance WHERE status='Late'").fetchone()[0]
 
     holidays = conn.execute("SELECT * FROM holidays ORDER BY bs_date").fetchall()
-    holidays_json = json.dumps([h["bs_date"] for h in holidays])
+    holidays_json = json.dumps({h["bs_date"]: h["title"] for h in holidays})
 
     logs = conn.execute("SELECT * FROM login_logs ORDER BY id DESC LIMIT 30").fetchall()
     blocked_ips = conn.execute("SELECT * FROM blocked_ips ORDER BY id DESC").fetchall()
@@ -365,7 +422,7 @@ def delete_log(lid):
     conn = get_db()
     conn.execute("DELETE FROM login_logs WHERE id=?", (lid,))
     conn.commit(); conn.close()
-    return redirect(url_for("index"))
+    return redirect(request.referrer or url_for("index"))
 
 @app.route("/logs/clear")
 @login_required
@@ -373,7 +430,7 @@ def clear_logs():
     conn = get_db()
     conn.execute("DELETE FROM login_logs")
     conn.commit(); conn.close()
-    return redirect(url_for("index"))
+    return redirect(request.referrer or url_for("index"))
 
 @app.route("/block_ip/<ip>")
 @login_required
@@ -382,7 +439,7 @@ def block_ip(ip):
     conn.execute("INSERT OR REPLACE INTO blocked_ips (ip, blocked_at) VALUES (?, ?)",
         (ip, datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
     conn.commit(); conn.close()
-    return redirect(url_for("index"))
+    return redirect(request.referrer or url_for("index"))
 
 @app.route("/unblock_ip/<int:bid>")
 @login_required
@@ -390,7 +447,7 @@ def unblock_ip(bid):
     conn = get_db()
     conn.execute("DELETE FROM blocked_ips WHERE id=?", (bid,))
     conn.commit(); conn.close()
-    return redirect(url_for("index"))
+    return redirect(request.referrer or url_for("index"))
 
 @app.route("/save", methods=["POST"])
 @login_required
@@ -500,7 +557,9 @@ def attendance_all():
     records = conn.execute("""SELECT a.*, r.student_name FROM attendance a
         JOIN receipts r ON a.student_id = r.id ORDER BY a.date DESC, r.student_name""").fetchall()
     holidays = conn.execute("SELECT * FROM holidays ORDER BY bs_date").fetchall()
-    holidays_json = json.dumps([h["bs_date"] for h in holidays])
+    holidays_json = json.dumps({h["bs_date"]: h["title"] for h in holidays})
+    logs = conn.execute("SELECT * FROM login_logs ORDER BY id DESC LIMIT 30").fetchall()
+    blocked_ips = conn.execute("SELECT * FROM blocked_ips ORDER BY id DESC").fetchall()
     conn.close()
     student_opts = "".join([f"<option value='{s['id']}'>{s['student_name']} ({s['receipt_no']})</option>" for s in students])
     rows = ""
@@ -509,6 +568,18 @@ def attendance_all():
         rows += f"<tr><td>{r['student_name']}</td><td>{r['date']}</td><td style='color:{color};font-weight:bold'>{r['status']}</td><td>{r['remark'] or '-'}</td><td><a href='/attendance/delete/{r['id']}' onclick=\"return confirm('Delete?')\" style='color:#dc2626'>Delete</a></td></tr>"
     if not rows:
         rows = "<tr><td colspan='5' style='text-align:center;color:#64748b'>No attendance records yet.</td></tr>"
+    logs_html = ""
+    for log in logs:
+        cls = 'log-success' if 'SUCCESS' in log['status'] else ('log-blocked' if 'BLOCKED' in log['status'] else 'log-fail')
+        block_link = f"<a href='/block_ip/{log['ip']}' style='color:#f59e0b;' onclick=\"return confirm('Yo IP block?')\">🚫 Block</a>" if 'SUCCESS' not in log['status'] else ''
+        logs_html += f"<div class='log-row'><b>{log['login_time']}</b><br>IP: <b>{log['ip']}</b><br>Device: {log['device'][:30]}<br><span class='{cls}'>{log['status']}</span> <a href='/logs/delete/{log['id']}' style='color:#dc2626;' onclick=\"return confirm('Delete log?')\">✕ Delete</a> {block_link}</div>"
+    if not logs_html:
+        logs_html = "<div class='device-info'>No logs.</div>"
+    blocked_html = ""
+    for b in blocked_ips:
+        blocked_html += f"<div class='log-row'><b>{b['ip']}</b> — {b['blocked_at']} <a href='/unblock_ip/{b['id']}' style='color:#16a34a;'>✔ Unblock</a></div>"
+    if not blocked_html:
+        blocked_html = "<div class='device-info'>No blocked IPs.</div>"
     return f"""<!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/png" href="/static/logo.png">
@@ -517,7 +588,9 @@ def attendance_all():
   body{{font-family:'Segoe UI',Arial;margin:0;background:#eef2f7}}
   .navbar{{background:#1e293b;color:#fff;padding:12px 24px;display:flex;justify-content:space-between}}
   .navbar a{{color:#cbd5e1;text-decoration:none;font-weight:bold;margin-left:16px}}
-  .container{{max-width:1000px;margin:24px auto;padding:0 16px}}
+  .layout{{display:flex;gap:20px;max-width:1400px;margin:24px auto;padding:0 16px}}
+  .main{{flex:1}}
+  .rightbar{{width:280px;flex-shrink:0}}
   .card{{background:#fff;padding:24px;border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.08);margin-bottom:18px}}
   h2{{margin-top:0}}
   table{{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px}}
@@ -537,31 +610,49 @@ def attendance_all():
   .np-cell.holiday{{background:#fee2e2;color:#dc2626}}
   .np-cell .tithi{{font-size:8px;font-weight:normal;color:#dc2626}}
   .np-cell .bida{{font-size:7px;color:#dc2626;font-weight:bold}}
+  .log-row{{font-size:11px;padding:6px 0;border-bottom:1px solid #e2e8f0}}
+  .log-success{{color:#16a34a;font-weight:bold}}
+  .log-fail{{color:#dc2626;font-weight:bold}}
+  .log-blocked{{color:#f59e0b;font-weight:bold}}
+  .device-info{{font-size:12px;color:#64748b}}
 </style></head><body>
 <div class="navbar">
   <b>Access Education Network — Attendance Sheet</b>
   <div><a href="/">Dashboard</a></div>
 </div>
-<div class="container">
-  <div class="card">
-    <h2>Add Attendance (Nepali BS date)</h2>
-    <form method="POST">
-      <select name="student_id" required>{student_opts}</select>
-      <div style="position:relative;">
-        <input type="text" name="date" id="attDate" placeholder="YYYY-MM-DD (BS)" readonly required>
-        <div id="attPopup" class="np-popup"></div>
-      </div>
-      <select name="status"><option>Present</option><option>Absent</option><option>Late</option></select>
-      <input type="text" name="remark" placeholder="Remark">
-      <button type="submit">Add</button>
-    </form>
+<div class="layout">
+  <div class="main">
+    <div class="card">
+      <h2>Add Attendance (Nepali BS date)</h2>
+      <form method="POST">
+        <select name="student_id" required>{student_opts}</select>
+        <div style="position:relative;">
+          <input type="text" name="date" id="attDate" placeholder="YYYY-MM-DD (BS)" readonly required>
+          <div id="attPopup" class="np-popup"></div>
+        </div>
+        <select name="status"><option>Present</option><option>Absent</option><option>Late</option></select>
+        <input type="text" name="remark" placeholder="Remark">
+        <button type="submit">Add</button>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Attendance Records</h2>
+      <table>
+        <tr><th>Student</th><th>Date (BS)</th><th>Status</th><th>Remark</th><th>Action</th></tr>
+        {rows}
+      </table>
+    </div>
   </div>
-  <div class="card">
-    <h2>Attendance Records</h2>
-    <table>
-      <tr><th>Student</th><th>Date (BS)</th><th>Status</th><th>Remark</th><th>Action</th></tr>
-      {rows}
-    </table>
+  <div class="rightbar">
+    <div class="card">
+      <h3>🔐 Login History</h3>
+      {logs_html}
+      <a href="/logs/clear" style="color:#dc2626;font-size:12px;" onclick="return confirm('Clear all logs?')">Clear All Logs</a>
+    </div>
+    <div class="card">
+      <h3>🚫 Blocked IPs</h3>
+      {blocked_html}
+    </div>
   </div>
 </div>
 <script>
@@ -574,10 +665,11 @@ def attendance_all():
   function engToBs(e){{let diff=Math.floor((e-refEng)/86400000);let y=refBs[0],m=refBs[1],d=refBs[2];while(diff>0){{d++;if(d>bsDays[y][m-1]){{d=1;m++;if(m>12){{m=1;y++;}}}}diff--;}}while(diff<0){{d--;if(d<1){{m--;if(m<1){{m=12;y--;}}d=bsDays[y][m-1];}}diff++;}}return{{y,m,d}};}}
   const todayEng=new Date(); let curBs=engToBs(todayEng);
   const inp=document.getElementById('attDate'), pop=document.getElementById('attPopup');
-  function renderCal(){{let h=`<div class="np-header"><button type="button" onclick="prevM()">‹</button><span>${{bsMonths[curBs.m-1]}} ${{curBs.y}}</span><button type="button" onclick="nextM()">›</button></div><div class="np-grid">`;bsDayNames.forEach(d=>h+=`<div class="np-day-name">${{d}}</div>`);const first=bsToEng(curBs.y,curBs.m,1).getDay();for(let i=0;i<first;i++)h+=`<div class="np-cell" style="visibility:hidden"></div>`;for(let d=1;d<=bsDays[curBs.y][curBs.m-1];d++){{const eng=bsToEng(curBs.y,curBs.m,d);const ds=`${{curBs.y}}-${{String(curBs.m).padStart(2,'0')}}-${{String(d).padStart(2,'0')}}`;const hol=holidays.includes(ds);h+=`<div class="np-cell ${{hol?'holiday':''}}" onclick="pick(${{curBs.y}},${{curBs.m}},${{d}})"><span>${{d}}</span><span class="tithi">${{eng.getDate()}}</span>${{hol?'<span class="bida">Bida</span>':''}}</div>`;}}h+=`</div>`;pop.innerHTML=h;}}
+  let selectedBsDate = '';
+  function renderCal(){{let h=`<div class="np-header"><button type="button" onclick="prevM()">‹</button><span>${{bsMonths[curBs.m-1]}} ${{curBs.y}}</span><button type="button" onclick="nextM()">›</button></div><div class="np-grid">`;bsDayNames.forEach(d=>h+=`<div class="np-day-name">${{d}}</div>`);const first=bsToEng(curBs.y,curBs.m,1).getDay();for(let i=0;i<first;i++)h+=`<div class="np-cell" style="visibility:hidden"></div>`;for(let d=1;d<=bsDays[curBs.y][curBs.m-1];d++){{const eng=bsToEng(curBs.y,curBs.m,d);const ds=`${{curBs.y}}-${{String(curBs.m).padStart(2,'0')}}-${{String(d).padStart(2,'0')}}`;const holTitle=holidays[ds];h+=`<div class="np-cell ${{holTitle?'holiday':''}}" onclick="pick(${{curBs.y}},${{curBs.m}},${{d}})"><span>${{d}}</span><span class="tithi">${{eng.getDate()}}</span>${{holTitle?'<span class="bida">Bida</span>':''}}</div>`;}}h+=`</div>`;pop.innerHTML=h;}}
   function prevM(){{curBs.m--;if(curBs.m<1){{curBs.m=12;curBs.y--;}}renderCal();}}
   function nextM(){{curBs.m++;if(curBs.m>12){{curBs.m=1;curBs.y++;}}renderCal();}}
-  function pick(y,m,d){{inp.value=`${{y}}-${{String(m).padStart(2,'0')}}-${{String(d).padStart(2,'0')}}`;pop.classList.remove('show');}}
+  function pick(y,m,d){{const val=`${{y}}-${{String(m).padStart(2,'0')}}-${{String(d).padStart(2,'0')}}`;inp.value=val;selectedBsDate=val;pop.classList.remove('show');}}
   inp.addEventListener('click',()=>{{renderCal();pop.classList.toggle('show');}});
   document.addEventListener('click',e=>{{if(!inp.contains(e.target)&&!pop.contains(e.target))pop.classList.remove('show');}});
   renderCal();
