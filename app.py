@@ -25,7 +25,7 @@ def init_db():
     conn = sqlite3.connect(DB)
     conn.execute("""CREATE TABLE IF NOT EXISTS receipts (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        date TEXT, student_name TEXT, phone TEXT, email TEXT,
+        date TEXT, eng_date TEXT, student_name TEXT, phone TEXT, email TEXT,
         total_amount REAL, payment_method TEXT, paid_by TEXT,
         received_by TEXT, receipt_no TEXT UNIQUE, created_at TEXT)""")
     conn.execute("""CREATE TABLE IF NOT EXISTS attendance (
@@ -42,6 +42,9 @@ def init_db():
     conn.execute("""CREATE TABLE IF NOT EXISTS login_logs (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         ip TEXT, device TEXT, login_time TEXT, status TEXT)""")
+    conn.execute("""CREATE TABLE IF NOT EXISTS blocked_ips (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        ip TEXT UNIQUE, blocked_at TEXT)""")
     conn.commit(); conn.close()
 
 init_db()
@@ -76,13 +79,11 @@ def login():
     if request.method == "POST":
         ip = request.remote_addr
         device = request.headers.get("User-Agent", "Unknown")
-        allowed = (ip in ALLOWED_IPS) or (ip == "127.0.0.1")
-        if not allowed:
-            conn = get_db()
-            conn.execute("INSERT INTO login_logs (ip, device, login_time, status) VALUES (?,?,?,?)",
-                (ip, device, datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "BLOCKED"))
-            conn.commit(); conn.close()
-            error = f"Access denied! Yo IP ({ip}) bata admin panel chalna paudaina."
+        conn = get_db()
+        blocked = conn.execute("SELECT * FROM blocked_ips WHERE ip=?", (ip,)).fetchone()
+        conn.close()
+        if blocked:
+            error = f"Yo IP ({ip}) blocked chha! Admin le block gareko chha."
         elif request.form.get("password") == ADMIN_PASS:
             session["admin"] = True
             session["device"] = device
@@ -124,17 +125,21 @@ def login():
       50% {{ background-position: 100% 50%; }}
       100% {{ background-position: 0% 50%; }}
     }}
+
+    /* ===== CUTE CARTOON CHARACTERS (2 ota, move garda mouse sanga) ===== */
     .cartoon {{
       position: fixed;
-      top: 50%; left: 50%;
-      transform: translate(-50%, -50%);
-      width: 180px; height: 180px;
+      width: 150px; height: 150px;
       cursor: grab;
       z-index: 3;
-      filter: drop-shadow(0 10px 20px rgba(0,0,0,0.4));
+      filter: drop-shadow(0 10px 20px rgba(0,0,0,0.45));
+      transition: transform 0.05s linear;
     }}
     .cartoon:active {{ cursor: grabbing; }}
     .cartoon svg {{ width: 100%; height: 100%; }}
+    .cartoon1 {{ top: 20%; left: 15%; }}
+    .cartoon2 {{ top: 60%; right: 15%; width: 170px; height: 170px; }}
+
     .login-card {{
       background: rgba(255,255,255,0.95);
       padding: 40px 36px;
@@ -192,19 +197,35 @@ def login():
   </style>
 </head>
 <body>
-  <div class="cartoon" id="cartoon">
+
+  <div class="cartoon cartoon1" id="cartoon1">
     <svg viewBox="0 0 100 100">
       <circle cx="50" cy="55" r="30" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
       <circle cx="38" cy="50" r="5" fill="#fff" stroke="#1e293b" stroke-width="2"/>
       <circle cx="62" cy="50" r="5" fill="#fff" stroke="#1e293b" stroke-width="2"/>
-      <circle id="pupilL" cx="38" cy="50" r="2.5" fill="#1e293b"/>
-      <circle id="pupilR" cx="62" cy="50" r="2.5" fill="#1e293b"/>
+      <circle id="pupilL1" cx="38" cy="50" r="2.5" fill="#1e293b"/>
+      <circle id="pupilR1" cx="62" cy="50" r="2.5" fill="#1e293b"/>
       <path d="M38 65 Q50 75 62 65" stroke="#1e293b" stroke-width="3" fill="none" stroke-linecap="round"/>
       <path d="M22 35 Q30 15 45 25" stroke="#f87171" stroke-width="5" fill="none" stroke-linecap="round"/>
       <circle cx="28" cy="28" r="6" fill="#f87171"/>
       <path d="M20 88 L50 75 L80 88" stroke="#2563eb" stroke-width="10" fill="none" stroke-linecap="round"/>
     </svg>
   </div>
+
+  <div class="cartoon cartoon2" id="cartoon2">
+    <svg viewBox="0 0 100 100">
+      <circle cx="50" cy="55" r="30" fill="#bfdbfe" stroke="#1e293b" stroke-width="3"/>
+      <circle cx="38" cy="50" r="5" fill="#fff" stroke="#1e293b" stroke-width="2"/>
+      <circle cx="62" cy="50" r="5" fill="#fff" stroke="#1e293b" stroke-width="2"/>
+      <circle id="pupilL2" cx="38" cy="50" r="2.5" fill="#1e293b"/>
+      <circle id="pupilR2" cx="62" cy="50" r="2.5" fill="#1e293b"/>
+      <path d="M38 68 Q50 78 62 68" stroke="#1e293b" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M22 38 Q30 18 45 28" stroke="#f59e0b" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <circle cx="28" cy="31" r="6" fill="#f59e0b"/>
+      <path d="M20 88 L50 75 L80 88" stroke="#16a34a" stroke-width="10" fill="none" stroke-linecap="round"/>
+    </svg>
+  </div>
+
   <div class="login-card">
     <div class="logo-area"><img src="/static/logo.png" alt="Logo"></div>
     <h2>Admin Login</h2>
@@ -218,44 +239,53 @@ def login():
       <button type="submit">Login</button>
     </form>
   </div>
+
   <script>
     function togglePw() {{
       const pw = document.getElementById('pw');
       pw.type = pw.type === 'password' ? 'text' : 'password';
     }}
-    const cartoon = document.getElementById('cartoon');
-    let dragging = false, offsetX = 0, offsetY = 0;
-    cartoon.addEventListener('mousedown', (e) => {{
-      dragging = true;
-      const rect = cartoon.getBoundingClientRect();
-      offsetX = e.clientX - (rect.left + rect.width/2);
-      offsetY = e.clientY - (rect.top + rect.height/2);
-    }});
-    document.addEventListener('mousemove', (e) => {{
-      if (dragging) {{
-        const x = e.clientX - offsetX;
-        const y = e.clientY - offsetY;
-        cartoon.style.left = x + 'px';
-        cartoon.style.top = y + 'px';
-        cartoon.style.transform = 'translate(-50%, -50%) scale(1.05)';
-      }}
-      const rect = cartoon.getBoundingClientRect();
-      const cx = rect.left + rect.width/2;
-      const cy = rect.top + rect.height/2;
-      const angle = Math.atan2(e.clientY - cy, e.clientX - cx);
-      const dx = Math.cos(angle) * 3;
-      const dy = Math.sin(angle) * 3;
-      document.getElementById('pupilL').setAttribute('cx', 38 + dx);
-      document.getElementById('pupilL').setAttribute('cy', 50 + dy);
-      document.getElementById('pupilR').setAttribute('cx', 62 + dx);
-      document.getElementById('pupilR').setAttribute('cy', 50 + dy);
-    }});
-    document.addEventListener('mouseup', () => {{
-      if (dragging) {{
-        dragging = false;
-        cartoon.style.transform = 'translate(-50%, -50%) scale(1)';
-      }}
-    }});
+
+    function setupCartoon(id, pupilL, pupilR) {{
+      const el = document.getElementById(id);
+      let dragging = false, offsetX = 0, offsetY = 0;
+      el.addEventListener('mousedown', (e) => {{
+        dragging = true;
+        const rect = el.getBoundingClientRect();
+        offsetX = e.clientX - (rect.left + rect.width/2);
+        offsetY = e.clientY - (rect.top + rect.height/2);
+      }});
+      document.addEventListener('mousemove', (e) => {{
+        if (dragging) {{
+          const x = e.clientX - offsetX;
+          const y = e.clientY - offsetY;
+          el.style.left = x + 'px';
+          el.style.top = y + 'px';
+          el.style.right = 'auto';
+          el.style.bottom = 'auto';
+          el.style.transform = 'translate(-50%, -50%) scale(1.05)';
+        }}
+        const rect = el.getBoundingClientRect();
+        const cx = rect.left + rect.width/2;
+        const cy = rect.top + rect.height/2;
+        const angle = Math.atan2(e.clientY - cy, e.clientX - cx);
+        const dx = Math.cos(angle) * 3;
+        const dy = Math.sin(angle) * 3;
+        pupilL.setAttribute('cx', 38 + dx);
+        pupilL.setAttribute('cy', 50 + dy);
+        pupilR.setAttribute('cx', 62 + dx);
+        pupilR.setAttribute('cy', 50 + dy);
+      }});
+      document.addEventListener('mouseup', () => {{
+        if (dragging) {{
+          dragging = false;
+          el.style.transform = 'translate(-50%, -50%) scale(1)';
+        }}
+      }});
+    }}
+
+    setupCartoon('cartoon1', document.getElementById('pupilL1'), document.getElementById('pupilR1'));
+    setupCartoon('cartoon2', document.getElementById('pupilL2'), document.getElementById('pupilR2'));
   </script>
 </body>
 </html>"""
@@ -289,6 +319,7 @@ def index():
     holidays_json = json.dumps([h["bs_date"] for h in holidays])
 
     logs = conn.execute("SELECT * FROM login_logs ORDER BY id DESC LIMIT 30").fetchall()
+    blocked_ips = conn.execute("SELECT * FROM blocked_ips ORDER BY id DESC").fetchall()
 
     view_id = request.args.get("view")
     active = conn.execute("SELECT * FROM receipts WHERE id=?", (view_id,)).fetchone() if view_id else (receipts[0] if receipts else None)
@@ -307,7 +338,7 @@ def index():
                            today=today, q=q, total_all=total_all, total_today=total_today, count_all=count_all,
                            total_att=total_att, present=present, absent=absent, late=late,
                            device=device, ip=ip, login_time=login_time,
-                           holidays=holidays, holidays_json=holidays_json, logs=logs)
+                           holidays=holidays, holidays_json=holidays_json, logs=logs, blocked_ips=blocked_ips)
 
 @app.route("/holidays", methods=["POST"])
 @login_required
@@ -344,14 +375,31 @@ def clear_logs():
     conn.commit(); conn.close()
     return redirect(url_for("index"))
 
+@app.route("/block_ip/<ip>")
+@login_required
+def block_ip(ip):
+    conn = get_db()
+    conn.execute("INSERT OR REPLACE INTO blocked_ips (ip, blocked_at) VALUES (?, ?)",
+        (ip, datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
+    conn.commit(); conn.close()
+    return redirect(url_for("index"))
+
+@app.route("/unblock_ip/<int:bid>")
+@login_required
+def unblock_ip(bid):
+    conn = get_db()
+    conn.execute("DELETE FROM blocked_ips WHERE id=?", (bid,))
+    conn.commit(); conn.close()
+    return redirect(url_for("index"))
+
 @app.route("/save", methods=["POST"])
 @login_required
 def save():
     f = request.form
     conn = get_db()
     rno = gen_receipt_no(conn)
-    conn.execute("INSERT INTO receipts (date,student_name,phone,email,total_amount,payment_method,paid_by,received_by,receipt_no,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
-        (f.get("date"),f.get("student_name"),f.get("phone"),f.get("email"),f.get("total_amount"),f.get("payment_method"),f.get("paid_by"),f.get("received_by"),rno,datetime.now().isoformat()))
+    conn.execute("INSERT INTO receipts (date,eng_date,student_name,phone,email,total_amount,payment_method,paid_by,received_by,receipt_no,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+        (f.get("date"),f.get("eng_date"),f.get("student_name"),f.get("phone"),f.get("email"),f.get("total_amount"),f.get("payment_method"),f.get("paid_by"),f.get("received_by"),rno,datetime.now().isoformat()))
     conn.commit(); sid = conn.execute("SELECT last_insert_rowid()").fetchone()[0]; conn.close()
     return redirect(url_for("index", view=sid))
 
@@ -363,8 +411,8 @@ def edit(rid):
     if not r: conn.close(); abort(404)
     if request.method == "POST":
         f = request.form
-        conn.execute("UPDATE receipts SET date=?, student_name=?, phone=?, email=?, total_amount=?, payment_method=?, paid_by=?, received_by=? WHERE id=?",
-            (f.get("date"),f.get("student_name"),f.get("phone"),f.get("email"),f.get("total_amount"),f.get("payment_method"),f.get("paid_by"),f.get("received_by"),rid))
+        conn.execute("UPDATE receipts SET date=?, eng_date=?, student_name=?, phone=?, email=?, total_amount=?, payment_method=?, paid_by=?, received_by=? WHERE id=?",
+            (f.get("date"),f.get("eng_date"),f.get("student_name"),f.get("phone"),f.get("email"),f.get("total_amount"),f.get("payment_method"),f.get("paid_by"),f.get("received_by"),rid))
         conn.commit(); conn.close()
         return redirect(url_for("index", view=rid))
     conn.close()
@@ -385,9 +433,9 @@ def export_csv():
     rows = conn.execute("SELECT * FROM receipts ORDER BY id DESC").fetchall()
     conn.close()
     def generate():
-        yield "Receipt No,Date,Student Name,Phone,Email,Amount,Payment Method,Paid By,Received By\n"
+        yield "Receipt No,Date (BS),English Date,Student Name,Phone,Email,Amount,Payment Method,Paid By,Received By\n"
         for r in rows:
-            yield f"{r['receipt_no']},{r['date']},{r['student_name']},{r['phone']},{r['email']},{r['total_amount']},{r['payment_method']},{r['paid_by']},{r['received_by']}\n"
+            yield f"{r['receipt_no']},{r['date']},{r['eng_date']},{r['student_name']},{r['phone']},{r['email']},{r['total_amount']},{r['payment_method']},{r['paid_by']},{r['received_by']}\n"
     return Response(generate(), mimetype="text/csv", headers={"Content-Disposition": "attachment;filename=receipts.csv"})
 
 @app.route("/student/<int:sid>")
